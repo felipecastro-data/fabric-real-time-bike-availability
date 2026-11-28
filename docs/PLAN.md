@@ -319,7 +319,8 @@ pause by **2026-12-08**, buffer to trial end.
       Fix: schedules in `infra/prod_schedules.json`, upserted by `fabric_ops.py schedule` as the service principal in
       the prod stage of `deploy-stage.yml`; Terraform resources + variables removed. Window end 2026-12-05 stops them
       on its own.
-- [ ] `MONITOR_PROD=true` on 2026-11-27 (not earlier: prod is idle until the window, so the monitor would open issues)
+- [x] `MONITOR_PROD=true` set 2026-11-28 (a day late); `monitor` run 46143278817 → healthy. Prod schedules started on
+      their own at the window start; local `fabric_ops monitor` on prod → healthy
 - [ ] Prod 24/7 for 7 days (2026-11-28 → 12-05)
 - [ ] Results: events/day raw vs dedup, events/s, latency p50/p95 per hop, dead-letter rate, SCD2 changes caught, CU use
 - [x] 7 ADRs in [`docs/adr/`](adr/) and [`docs/design.md`](design.md) (2026-11-13); prod-run figures marked
