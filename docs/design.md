@@ -115,7 +115,7 @@ Measured CU use from the Capacity Metrics app: **(7-day run)**.
 | Data | Current | Policy |
 |---|---|---|
 | KQL tables and views | 30 days, 7 days hot cache | Enough for the dashboard and alerts. History lives in Delta. |
-| Bronze / Silver / Gold Delta | Kept; default Delta history | Add `OPTIMIZE` + `VACUUM` if the run is extended beyond a week |
+| Bronze / Silver / Gold Delta | Kept; default Delta history | Silver and Gold compacted (`OPTIMIZE`) at the end of every hourly run: without it Direct Lake hit its parquet-file guardrail on day 3. Add `VACUUM` if the run is extended beyond a week |
 | Streaming checkpoints | `Files/checkpoints/…_v2` | Kept with the tables; deleting one means a rebuild from Bronze |
 | Run records, `dq_results` | Append-only | Kept: they are the audit trail |
 

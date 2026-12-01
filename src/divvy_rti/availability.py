@@ -286,15 +286,28 @@ class Paths:
     dim_station: str  # lh_gold dim_station (SCD2), for the as-of station version of each window
 
 
-def stop_between_batches(queries, grace_s: float) -> None:
+def stop_between_batches(queries, grace_s: float) -> set[str]:
     """Stop each query between micro-batches, or mid-batch once `grace_s` is up (replay is idempotent). Bounded because
     batches as long as the trigger interval leave no gap: unbounded, prod runs overran the hourly slot and the next
-    run died on the shared checkpoint (CONCURRENT_STREAM_LOG_UPDATE)."""
+    run died on the shared checkpoint (CONCURRENT_STREAM_LOG_UPDATE). Returns the names of queries stopped mid-batch."""
     stop_by = time.monotonic() + grace_s
+    forced = set()
     for query in queries:
         while query.isActive and query.status["isTriggerActive"] and time.monotonic() < stop_by:
             time.sleep(1)
+        if query.isActive and query.status["isTriggerActive"]:
+            forced.add(query.name)
         query.stop()
+    return forced
+
+
+def stop_error(query, forced: set[str]) -> Exception | None:
+    """The query's failure, except the interrupt of a stop mid-batch: OneLake wraps that InterruptedException in an
+    IOException, which Spark then reports as a failure (prod, 2026-12-01). The uncommitted batch replays next run."""
+    error = query.exception()
+    if error and query.name in forced and "InterruptedException" in str(error):
+        return None
+    return error
 
 
 def run(spark: SparkSession, paths: Paths, duration_s: float = 0, processing_time: str = "1 minute") -> dict:
@@ -325,7 +338,7 @@ def run(spark: SparkSession, paths: Paths, duration_s: float = 0, processing_tim
         .option("checkpointLocation", paths.gold_checkpoint)
     ).start()
 
-    queries = (silver, gold)
+    queries, forced = (silver, gold), set()
     if duration_s == 0:
         for query in queries:
             query.awaitTermination()
@@ -333,8 +346,14 @@ def run(spark: SparkSession, paths: Paths, duration_s: float = 0, processing_tim
         deadline = time.monotonic() + duration_s
         while time.monotonic() < deadline and all(q.isActive for q in queries):
             time.sleep(5)
-        stop_between_batches(queries, STOP_GRACE_S)
+        forced = stop_between_batches(queries, STOP_GRACE_S)
     for query in queries:
-        if query.exception():
-            raise query.exception()
+        if error := stop_error(query, forced):
+            raise error
+    # One MERGE per minute adds files: without compaction, Gold MERGEs slowed past the trigger interval and Direct Lake
+    # refused to frame fact_availability_15min (too many parquet files) on day 3 of the prod run. Streams are stopped.
+    from delta.tables import DeltaTable
+
+    for path in (paths.silver, paths.gold):
+        DeltaTable.forPath(spark, path).optimize().executeCompaction()
     return {q.name: (q.lastProgress or {}).get("batchId") for q in queries}
