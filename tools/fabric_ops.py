@@ -6,6 +6,7 @@ python tools/fabric_ops.py run <workspace-id> <notebook> '{"duration_minutes": "
 python tools/fabric_ops.py kql <workspace-id> kqldb_bikes kql/schema.kql   # `.execute database script`, stop on error
 python tools/fabric_ops.py refresh-sql <workspace-id> lh_gold                 # SQL endpoint metadata sync
 python tools/fabric_ops.py refresh-model <workspace-id> sm_bike_availability  # Direct Lake framing, wait for result
+python tools/fabric_ops.py scheduled <workspace-id> <notebook>                # yes/no: enabled schedule
 python tools/fabric_ops.py monitor <workspace-id>                             # prod run health; exit 1 + problems
 python tools/fabric_ops.py schedule <workspace-id> infra/prod_schedules.json  # notebook schedules = spec (upsert)
 
@@ -266,6 +267,13 @@ def apply_schedules(ws: str, spec: Path) -> list[str]:
     return actions
 
 
+def is_scheduled(ws: str, notebook: str) -> bool:
+    """True when the notebook has an enabled RunNotebook schedule (prod's hourly stream)."""
+    item = workspace_item_id(ws, "Notebook", notebook)
+    schedules = req("GET", f"/workspaces/{ws}/items/{item}/jobs/RunNotebook/schedules")[2]["value"]
+    return any(s["enabled"] for s in schedules)
+
+
 HOT_PATH_MAX_AGE_MIN = 15  # poller gap at the hourly reschedule is ~5 min
 WARM_PATH_MAX_GAP_MIN = 90  # Silver stream restarts hourly
 
@@ -308,6 +316,8 @@ if __name__ == "__main__":
         refresh_sql_endpoint(workspace, sys.argv[3])
     elif command == "refresh-model":
         refresh_model(workspace, sys.argv[3])
+    elif command == "scheduled":
+        print("yes" if is_scheduled(workspace, sys.argv[3]) else "no")
     elif command == "schedule":
         apply_schedules(workspace, Path(sys.argv[3]))
     elif command == "monitor":
