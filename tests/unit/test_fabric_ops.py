@@ -154,3 +154,11 @@ def test_apply_schedules_creates_updates_and_drops_extras(tmp_path, monkeypatch)
         ("DELETE", "s2", None),
         ("PATCH", "s1", {"enabled": False, "configuration": {"type": "Daily"}}),
     ]
+
+
+def test_is_scheduled_needs_an_enabled_schedule(monkeypatch):
+    monkeypatch.setattr(fabric_ops, "workspace_item_id", lambda ws, t, n: "nb-1")
+    cases = (([], False), ([{"enabled": False}], False), ([{"enabled": False}, {"enabled": True}], True))
+    for schedules, expected in cases:
+        monkeypatch.setattr(fabric_ops, "req", lambda method, url, s=schedules: (200, {}, {"value": s}))
+        assert fabric_ops.is_scheduled("ws", "nb_silver_availability") is expected

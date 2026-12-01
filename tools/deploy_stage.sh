@@ -18,8 +18,15 @@ ops push "$ws" fabric/rtd_bike_availability.KQLDashboard
 # Smoke run: snapshot → 3 min of polls → Silver/Gold (availableNow) → SCD2 + DQ gate (fails the deploy on a DQ error)
 ops run "$ws" nb_bronze_station_information '{}'
 ops run "$ws" nb_gbfs_poller '{"duration_minutes": "3"}'
-sleep 150 # Eventstream → lh_bronze flush (≤ 120 s) before Silver reads Bronze
-ops run "$ws" nb_silver_availability '{"duration_minutes": "0"}'
+# Silver/Gold share their stream checkpoints with the hourly schedule (prod): a second run beside it fails both
+# (CONCURRENT_STREAM_LOG_UPDATE), so once scheduled the hourly run is the smoke test. A fresh stage has no schedule yet.
+scheduled="$(ops scheduled "$ws" nb_silver_availability)"
+if [ "$scheduled" = yes ]; then
+  echo "nb_silver_availability is scheduled: smoke run skipped (shared checkpoints)"
+else
+  sleep 150 # Eventstream → lh_bronze flush (≤ 120 s) before Silver reads Bronze
+  ops run "$ws" nb_silver_availability '{"duration_minutes": "0"}'
+fi
 ops run "$ws" nb_gold_dim_station '{}'
 
 ops refresh-sql "$ws" lh_gold
