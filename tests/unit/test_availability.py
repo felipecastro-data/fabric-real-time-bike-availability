@@ -5,7 +5,15 @@ import pytest
 pyspark = pytest.importorskip("pyspark")
 delta = pytest.importorskip("delta")
 
-from divvy_rti.availability import BRONZE_SCHEMA, Paths, run, stop_between_batches, validate, write_silver_batch  # noqa: E402
+from divvy_rti.availability import (  # noqa: E402
+    BRONZE_SCHEMA,
+    Paths,
+    run,
+    stop_between_batches,
+    stop_error,
+    validate,
+    write_silver_batch,
+)
 
 T0 = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
 
@@ -151,14 +159,34 @@ def test_bounded_run_with_processing_time_trigger(spark, tmp_path):
 class BusyQuery:
     """A query whose trigger never goes idle (batches as long as the trigger interval)."""
 
-    def __init__(self):
-        self.isActive, self.status = True, {"isTriggerActive": True}
+    def __init__(self, name, error=None):
+        self.name, self.isActive, self.status, self.error = name, True, {"isTriggerActive": True}, error
 
     def stop(self):
         self.isActive = False
 
+    def exception(self):
+        return self.error
+
 
 def test_stop_between_batches_gives_up_waiting_after_grace():
-    queries = (BusyQuery(), BusyQuery())
-    stop_between_batches(queries, grace_s=0)
+    queries = (BusyQuery("a"), BusyQuery("b"))
+    assert stop_between_batches(queries, grace_s=0) == {"a", "b"}
     assert not any(q.isActive for q in queries)
+
+
+def test_stop_error_ignores_only_the_interrupt_of_a_forced_stop():
+    interrupted = OSError("Failed with java.io.IOException ... in method:[java.lang.InterruptedException]")
+    real = OSError("CONCURRENT_STREAM_LOG_UPDATE")
+    assert stop_error(BusyQuery("a", interrupted), {"a"}) is None
+    assert stop_error(BusyQuery("a", interrupted), set()) is interrupted
+    assert stop_error(BusyQuery("a", real), {"a"}) is real
+
+
+def test_run_compacts_silver_and_gold(spark, tmp_path):
+    p = paths(tmp_path)
+    for start in (0, 30):  # two runs, each closing 15-min windows → several files per table before compaction
+        append_bronze(spark, p, polls(start, start + 30))
+        run(spark, p)
+    for path in (p.silver, p.gold):
+        assert spark.sql(f"DESCRIBE DETAIL delta.`{path}`").first().numFiles == 1
