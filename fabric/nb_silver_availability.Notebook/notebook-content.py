@@ -21,7 +21,8 @@
 
 # PARAMETERS CELL ********************
 
-duration_minutes = 50  # prod: hourly schedule, ends before the next run starts (two runs must not share a checkpoint)
+duration_minutes = 40  # prod: hourly; + ~10 min startup/counts + ≤2 min stop grace must end before the next run
+# (two runs must not share a checkpoint)
 processing_time = "1 minute"
 
 # METADATA ********************

@@ -25,6 +25,7 @@ LATE_AFTER_S = 600  # enqueued more than 10 min after the poll → dead-letter `
 STALE_AFTER_S = 3600  # same rule as KQL `is_stale`: flagged, not dropped
 FUTURE_TOLERANCE_S = 300  # station clock ahead of the poller by more than this → `future_report`
 WINDOW = "15 minutes"
+STOP_GRACE_S = 120  # after the deadline, wait at most this long for a gap between batches, then stop mid-batch
 
 COUNTS = (
     "num_bikes_available",
@@ -285,6 +286,17 @@ class Paths:
     dim_station: str  # lh_gold dim_station (SCD2), for the as-of station version of each window
 
 
+def stop_between_batches(queries, grace_s: float) -> None:
+    """Stop each query between micro-batches, or mid-batch once `grace_s` is up (replay is idempotent). Bounded because
+    batches as long as the trigger interval leave no gap: unbounded, prod runs overran the hourly slot and the next
+    run died on the shared checkpoint (CONCURRENT_STREAM_LOG_UPDATE)."""
+    stop_by = time.monotonic() + grace_s
+    for query in queries:
+        while query.isActive and query.status["isTriggerActive"] and time.monotonic() < stop_by:
+            time.sleep(1)
+        query.stop()
+
+
 def run(spark: SparkSession, paths: Paths, duration_s: float = 0, processing_time: str = "1 minute") -> dict:
     """Run both streams. `duration_s == 0` → `availableNow` (process what is in Bronze, then stop: dev/test/CI);
     otherwise trigger every `processing_time` for `duration_s`, then stop between batches (prod, hourly)."""
@@ -321,10 +333,7 @@ def run(spark: SparkSession, paths: Paths, duration_s: float = 0, processing_tim
         deadline = time.monotonic() + duration_s
         while time.monotonic() < deadline and all(q.isActive for q in queries):
             time.sleep(5)
-        for query in queries:  # stop between batches; a stop mid-batch is also safe (replay is idempotent)
-            while query.isActive and query.status["isTriggerActive"]:
-                time.sleep(1)
-            query.stop()
+        stop_between_batches(queries, STOP_GRACE_S)
     for query in queries:
         if query.exception():
             raise query.exception()

@@ -5,7 +5,7 @@ import pytest
 pyspark = pytest.importorskip("pyspark")
 delta = pytest.importorskip("delta")
 
-from divvy_rti.availability import BRONZE_SCHEMA, Paths, run, validate, write_silver_batch  # noqa: E402
+from divvy_rti.availability import BRONZE_SCHEMA, Paths, run, stop_between_batches, validate, write_silver_batch  # noqa: E402
 
 T0 = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
 
@@ -146,3 +146,19 @@ def test_bounded_run_with_processing_time_trigger(spark, tmp_path):
     run(spark, p, duration_s=8, processing_time="2 seconds")
     silver, _, _ = snapshot(spark, p)
     assert len(silver) == 3 + 1
+
+
+class BusyQuery:
+    """A query whose trigger never goes idle (batches as long as the trigger interval)."""
+
+    def __init__(self):
+        self.isActive, self.status = True, {"isTriggerActive": True}
+
+    def stop(self):
+        self.isActive = False
+
+
+def test_stop_between_batches_gives_up_waiting_after_grace():
+    queries = (BusyQuery(), BusyQuery())
+    stop_between_batches(queries, grace_s=0)
+    assert not any(q.isActive for q in queries)
