@@ -88,7 +88,28 @@ so the platform uses no Azure Function, Key Vault or Event Hubs namespace of its
 | Deploy smoke run | Each deploy, 3 stages | About 14 minutes per stage |
 | Dashboard queries + Activator | Every 5 min (Activator), plus viewers | Small |
 
-Measured CU use from the Capacity Metrics app: **(7-day run, to be read from the app)**.
+Measured CU use, from the Fabric Capacity Metrics app (14-day items table read on 2026-12-05, so it also holds
+the deploy smoke runs before the run):
+
+| Prod item | Kind | CU (s) | Share of prod |
+|---|---|---:|---:|
+| `lh_gold` | Lakehouse | 7.93M | 41 % |
+| `nb_silver_availability` | Spark notebook (hourly stream) | 7.03M | 37 % |
+| `eh_bikes` | Eventhouse | 2.09M | 11 % |
+| `es_station_status` | Eventstream | 1.12M | 6 % |
+| `nb_gbfs_poller` | Python notebook | 0.55M | 3 % |
+| `lh_silver`, `lh_bronze` | Lakehouse | 0.33M | 2 % |
+| `nb_gold_dim_station`, `act_bike_alerts` | Spark notebook, Activator | 0.09M | < 1 % |
+| **Prod total** | | **19.1M** | 86 % of the capacity's 22.3M |
+
+- An FTL64 offers 64 CU × 604,800 s = 38.7M CU (s) a week. The prod run used about half of it: average utilization
+  over the run's 7 days was **50.5 %**, peak **73.4 %**, with **0 throttling and 0 rejected operations**.
+- Utilization climbed to about 70 % on 11-30 → 12-01, while the uncompacted Gold tables slowed every MERGE (#20),
+  and settled near 40 % after `OPTIMIZE` was added (#23).
+- The Gold lakehouse and the Silver/Gold stream are 78 % of the cost: the per-minute Gold MERGE is the main lever. A
+  5-minute trigger would cut it, at the cost of fresher-than-needed 15-minute windows arriving later.
+- The dev and test Eventhouses used about 1.45M CU (s) each with no ingestion: an Eventhouse consumes capacity while
+  it is active, so non-prod Eventhouses should be suspended between sessions.
 
 ### Cost controls
 

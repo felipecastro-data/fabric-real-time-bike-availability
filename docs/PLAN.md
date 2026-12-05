@@ -1,6 +1,6 @@
 # Project plan & progress
 
-**Progress: Steps 1–7 done; Step 8: 7-day prod run done, results in design.md, prod paused — README with screenshots and CU figure left (7.9 of 8 steps)**
+**Progress: Steps 1–7 done; Step 8: 7-day prod run done, results in design.md, prod paused — README with screenshots left (7.95 of 8 steps)**
 
 Fabric Real-Time Bike Availability: a streaming + CDC/SCD2 platform on the Divvy domain. Operations see which
 Chicago stations are about to run empty or full, minutes ahead; analysts get station history (renames, capacity
@@ -327,7 +327,7 @@ pause by **2026-12-08**, buffer to trial end.
 - [x] Results (2026-12-05) in [`design.md` §5](design.md#5-7-day-prod-run-2026-11-28--12-05): 19.17M events,
       2.71–2.84M/day, 35.6 % distinct; 34.9 events/s avg, 104 peak; poll → ingest p50 1.2 s / p95 2.2 s; dead-letter
       0.0 %; SCD2 25 versions opened / 19 closed, every daily gate passed
-- [ ] CU use from the Capacity Metrics app (user)
+- [x] CU use (2026-12-05, Capacity Metrics app): prod 19.1M CU (s), about half of the FTL64 for the week; avg 50.5 %, peak 73.4 %, 0 throttling; Gold lakehouse + Silver stream = 78 %
 - [x] 7 ADRs in [`docs/adr/`](adr/) and [`docs/design.md`](design.md) (2026-11-13); prod-run figures marked
       **(7-day run)** in design.md are filled in after 2026-12-05
 - [ ] README with screenshots
