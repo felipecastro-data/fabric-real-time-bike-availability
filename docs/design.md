@@ -100,6 +100,7 @@ the deploy smoke runs before the run):
 | `nb_gbfs_poller` | Python notebook | 0.55M | 3 % |
 | `lh_silver`, `lh_bronze` | Lakehouse | 0.33M | 2 % |
 | `nb_gold_dim_station`, `act_bike_alerts` | Spark notebook, Activator | 0.09M | < 1 % |
+| `sm_bike_availability`, `rtd_bike_availability`, 3 SQL endpoints, `nb_bronze_station_information` | Model, dashboard, SQL, Spark | 1,863 | < 0.01 % |
 | **Prod total** | | **19.1M** | 86 % of the capacity's 22.3M |
 
 - An FTL64 offers 64 CU × 604,800 s = 38.7M CU (s) a week. The prod run used about half of it: average utilization
