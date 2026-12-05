@@ -23,6 +23,8 @@ jobs:
       - run: uv sync --group dev --locked
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
+      # Type hints on every function in shipped code (ANN401 off: GBFS/JSON payloads are typed `Any` on purpose)
+      - run: uv run ruff check --output-format=github --select ANN --ignore ANN401 src tools demo
 
   test:
     name: unit tests (pytest)

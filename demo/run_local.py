@@ -16,7 +16,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from pyspark.sql import SparkSession
+from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import types as T
 
 from divvy_rti.availability import BRONZE_SCHEMA, Paths, run
@@ -132,7 +132,7 @@ def main(spark: SparkSession, root: Path, polls: int = 45) -> dict:
     run(spark, p)  # availableNow: process all of Bronze, then stop
     rekey_facts(spark, p.dim_station, p.gold)
 
-    def load(path: str):
+    def load(path: str) -> DataFrame:
         return spark.read.format("delta").load(path)
 
     bronze, silver, deadletter, gold, dim = (load(x) for x in (p.bronze, p.silver, p.deadletter, p.gold, p.dim_station))
