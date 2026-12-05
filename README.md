@@ -7,6 +7,8 @@
 
 > **Status:** complete. Prod ran 24/7 for 7 days (2026-11-28 → 12-05) and is paused: the schedules ended, the
 > `monitor` workflow is off and the Eventstream destinations are paused. See [docs/PLAN.md](docs/PLAN.md).
+> The `deploy` badge is red by design: dev and test passed, then the Gold DQ gate stopped the prod stage because the
+> paused prod has stale Silver ([run](https://github.com/felipecastro-data/fabric-real-time-bike-availability/actions/runs/47537560263)).
 
 A real-time data platform on **Microsoft Fabric** for Divvy, Chicago's bike share. **Operations** see which of the
 2,079 stations are about to run empty or full, minutes ahead, and get an email when a busy station is draining.
