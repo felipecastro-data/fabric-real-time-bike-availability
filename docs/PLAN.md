@@ -1,6 +1,6 @@
 # Project plan & progress
 
-**Progress: Steps 1–7 done, Step 8 CD green as the service principal, prod schedules set (2026-11-28 → 12-05) — 7.5 of 8 steps**
+**Progress: Steps 1–7 done; Step 8: 7-day prod run done, results in design.md, prod paused — README with screenshots and CU figure left (7.9 of 8 steps)**
 
 Fabric Real-Time Bike Availability: a streaming + CDC/SCD2 platform on the Divvy domain. Operations see which
 Chicago stations are about to run empty or full, minutes ahead; analysts get station history (renames, capacity
@@ -321,12 +321,17 @@ pause by **2026-12-08**, buffer to trial end.
       on its own.
 - [x] `MONITOR_PROD=true` set 2026-11-28 (a day late); `monitor` run 46143278817 → healthy. Prod schedules started on
       their own at the window start; local `fabric_ops monitor` on prod → healthy
-- [ ] Prod 24/7 for 7 days (2026-11-28 → 12-05)
-- [ ] Results: events/day raw vs dedup, events/s, latency p50/p95 per hop, dead-letter rate, SCD2 changes caught, CU use
+- [x] Prod 24/7 for 7 days (2026-11-28 → 12-05): schedules stopped at their end date, 2026-12-05 00:00 UTC. Poller
+      169/169 runs; Silver/Gold 154/167 (13 failed in the 11-30 → 12-01 compaction incident, #20; 84/84 after #21–#23).
+      The two `monitor` failures on 12-05 (issue #24) were the planned stop, with the watchdog still on.
+- [x] Results (2026-12-05) in [`design.md` §5](design.md#5-7-day-prod-run-2026-11-28--12-05): 19.17M events,
+      2.71–2.84M/day, 35.6 % distinct; 34.9 events/s avg, 104 peak; poll → ingest p50 1.2 s / p95 2.2 s; dead-letter
+      0.0 %; SCD2 25 versions opened / 19 closed, every daily gate passed
+- [ ] CU use from the Capacity Metrics app (user)
 - [x] 7 ADRs in [`docs/adr/`](adr/) and [`docs/design.md`](design.md) (2026-11-13); prod-run figures marked
       **(7-day run)** in design.md are filled in after 2026-12-05
 - [ ] README with screenshots
-- [ ] Pause: poller schedule off, stream stopped, Eventhouse retention left in place
+- [x] Pause (2026-12-05): schedules ended on their own, `MONITOR_PROD=false`, Eventstream destinations paused, Eventhouse retention left in place
 
 ## ADRs (written 2026-11-13, [`docs/adr/`](adr/))
 
