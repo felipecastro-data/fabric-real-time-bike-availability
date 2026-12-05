@@ -1,6 +1,6 @@
 # Project plan & progress
 
-**Progress: Steps 1–7 done; Step 8: 7-day prod run done, results in design.md, prod paused — README with screenshots left (7.95 of 8 steps)**
+**Progress: all 8 steps done (2026-12-05). Prod paused; trial capacity ends ~2026-12-12.**
 
 Fabric Real-Time Bike Availability: a streaming + CDC/SCD2 platform on the Divvy domain. Operations see which
 Chicago stations are about to run empty or full, minutes ahead; analysts get station history (renames, capacity
@@ -109,7 +109,7 @@ for why this differs from medallion ADR 0001.
 | 5 | Warm path — Structured Streaming Silver + dead-letter, Gold 15-min fact | ✅ |
 | 6 | CDC / SCD2 — hash-diff `dim_station`, trips bridge, DQ gate | ✅ |
 | 7 | Serving — Real-Time Dashboard, Activator email, Direct Lake model with `fact_trips` | ✅ |
-| 8 | CD, 7-day prod run, measured results, ADRs, design doc, README, pause | ⬜ |
+| 8 | CD, 7-day prod run, measured results, ADRs, design doc, README, pause | ✅ |
 
 Target dates (trial ends ~2026-12-12): steps 1–7 by **2026-11-27**, prod run **2026-11-28 → 12-05**, write-up and
 pause by **2026-12-08**, buffer to trial end.
@@ -330,7 +330,7 @@ pause by **2026-12-08**, buffer to trial end.
 - [x] CU use (2026-12-05, Capacity Metrics app): prod 19.1M CU (s), about half of the FTL64 for the week; avg 50.5 %, peak 73.4 %, 0 throttling; Gold lakehouse + Silver stream = 78 %
 - [x] 7 ADRs in [`docs/adr/`](adr/) and [`docs/design.md`](design.md) (2026-11-13); prod-run figures marked
       **(7-day run)** in design.md are filled in after 2026-12-05
-- [ ] README with screenshots
+- [x] README (2026-12-05): results, dashboard screenshot, two run charts from prod KQL (`docs/charts/run_charts.py`), architecture, build and ship
 - [x] Pause (2026-12-05): schedules ended on their own, `MONITOR_PROD=false`, Eventstream destinations paused, Eventhouse retention left in place
 
 ## ADRs (written 2026-11-13, [`docs/adr/`](adr/))
