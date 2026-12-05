@@ -34,6 +34,13 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: astral-sh/setup-uv@v10.3.1
+      # Delta's Spark jars come from Maven Central at session start; cached so an outage there can't fail CI
+      # (main, 2026-12-05: delta-spark_2.12 "not found", every Spark test errored). Key follows the locked versions.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.ivy2
+          key: ivy-${{ runner.os }}-${{ hashFiles('uv.lock') }}
+          restore-keys: ivy-${{ runner.os }}-
       - run: uv sync --group dev --locked
       - run: uv run pytest --junitxml=pytest-report.xml
       - uses: actions/upload-artifact@v7
