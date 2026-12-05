@@ -10,7 +10,7 @@ ifeq ($(JAVA_HOME),)
   endif
 endif
 
-.PHONY: help setup lint fmt java test check
+.PHONY: help setup lint fmt java test check demo
 
 help: ## List the targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  make %-6s %s\n", $$1, $$2}'
@@ -36,3 +36,6 @@ test: lint java ## Lint + unit tests (local Spark + Delta)
 check: test ## Everything the `ci` gate checks: tests, Fabric item validation, wheel builds
 	$(UV) run python tools/validate_fabric_items.py fabric
 	$(UV) build --wheel --out-dir dist
+
+demo: setup java ## Run the warm path end to end on local Spark + Delta (recorded feed → Bronze → Silver/Gold → SCD2 → DQ)
+	PYTHONPATH=src $(UV) run python demo/run_local.py
