@@ -21,7 +21,7 @@ principal. Batch counterpart on the same domain:
 | Environments | 3 Fabric workspaces (dev / test / prod), each with an Eventstream, an Eventhouse, 3 lakehouses, a dashboard, an Activator and a Direct Lake model |
 | Data | Live GBFS feed polled every minute: **19.2M events in 7 days** (2.7M a day), 35.6 % distinct after deduplication |
 | Latency | poll → Eventhouse **p50 1.2 s, p95 2.2 s**; peak 104 events/s |
-| Quality | 52 unit tests (local Spark + Delta, recorded GBFS fixtures) · daily gate on SCD2 invariants and Bronze ↔ Silver reconciliation · dead-letter rate **0.0 %** in prod |
+| Quality | 53 unit tests (local Spark + Delta, recorded GBFS fixtures) · `make demo` runs the warm path end to end locally · daily gate on SCD2 invariants and Bronze ↔ Silver reconciliation · dead-letter rate **0.0 %** in prod |
 | Delivery | every change through a pull request · CD on every merge (dev → test → **prod with approval**) · a watchdog that opens a GitHub issue when the stream stops |
 | Cost | the 7-day run used about half of an F64 trial capacity (avg 50.5 %, peak 73.4 %), 0 throttling |
 
@@ -168,15 +168,35 @@ fabric/             notebooks, Eventstream, dashboard, Activator, semantic model
 kql/schema.kql      tables, update policy, materialized views, functions, retention
 src/divvy_rti/      GBFS client, stream loop, Silver validation, SCD2, data-quality rules (packaged as a wheel)
 tests/unit/         pytest, local Spark + Delta, recorded GBFS fixtures
+demo/               make demo: the warm path end to end on local Spark + Delta
 tools/              deploy script, Fabric REST helpers, item validator
 docs/               PLAN, design, ADRs, screenshots, charts
-Makefile            make check (what CI runs)
+Makefile            make check (what CI runs), make demo
 .devcontainer/      Java 17 + uv (Python 3.11), for Codespaces or VS Code
 ```
 
 ## Run it yourself
 
-### Locally: tests in one command
+### Locally: the pipeline in one command
+
+```bash
+make demo
+```
+
+Runs the warm path end to end in about a minute, with no Fabric or cloud account: it replays the recorded Divvy feed
+as 45 one-minute polls into a local Bronze Delta table, then runs the same package code as the Fabric notebooks
+(Silver + dead-letter, Gold 15-minute windows, the SCD2 `dim_station` from two daily snapshots) and the DQ gate:
+
+```text
+Tables (local Delta):
+  bronze                   902
+  silver                   196
+  deadletter                 1
+  gold_windows              60
+  dim_station_versions      22
+...
+All gating checks passed.
+```
 
 ```bash
 make check
