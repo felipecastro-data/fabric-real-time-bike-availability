@@ -18,9 +18,10 @@ help: ## List the targets
 setup: ## Install Python 3.11 and the locked dev dependencies
 	$(UV) sync --group dev --locked
 
-lint: setup ## Ruff lint and format check
+lint: setup ## Ruff lint, format and type-hint check
 	$(UV) run ruff check .
 	$(UV) run ruff format --check .
+	$(UV) run ruff check --select ANN --ignore ANN401 src tools demo
 
 fmt: setup ## Format and auto-fix
 	$(UV) run ruff format .

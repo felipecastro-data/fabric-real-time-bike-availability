@@ -13,11 +13,13 @@ finalized windows get the as-of `dim_station` version and are MERGEd insert-only
 from __future__ import annotations
 
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from pyspark.sql import Column, DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
+from pyspark.sql.streaming import DataStreamWriter, StreamingQuery
 
 SCHEMA_VERSION = 1
 WATERMARK = "10 minutes"
@@ -286,7 +288,7 @@ class Paths:
     dim_station: str  # lh_gold dim_station (SCD2), for the as-of station version of each window
 
 
-def stop_between_batches(queries, grace_s: float) -> set[str]:
+def stop_between_batches(queries: Iterable[StreamingQuery], grace_s: float) -> set[str]:
     """Stop each query between micro-batches, or mid-batch once `grace_s` is up (replay is idempotent). Bounded because
     batches as long as the trigger interval leave no gap: unbounded, prod runs overran the hourly slot and the next
     run died on the shared checkpoint (CONCURRENT_STREAM_LOG_UPDATE). Returns the names of queries stopped mid-batch."""
@@ -301,7 +303,7 @@ def stop_between_batches(queries, grace_s: float) -> set[str]:
     return forced
 
 
-def stop_error(query, forced: set[str]) -> Exception | None:
+def stop_error(query: StreamingQuery, forced: set[str]) -> Exception | None:
     """The query's failure, except the interrupt of a stop mid-batch: OneLake wraps that InterruptedException in an
     IOException, which Spark then reports as a failure (prod, 2026-12-01). The uncommitted batch replays next run."""
     error = query.exception()
@@ -321,7 +323,7 @@ def run(spark: SparkSession, paths: Paths, duration_s: float = 0, processing_tim
     def bronze() -> DataFrame:
         return spark.readStream.format("delta").load(paths.bronze)
 
-    def trigger(writer):
+    def trigger(writer: DataStreamWriter) -> DataStreamWriter:
         return writer.trigger(availableNow=True) if duration_s == 0 else writer.trigger(processingTime=processing_time)
 
     silver = trigger(

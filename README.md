@@ -52,7 +52,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    PR[Pull request] -->|ci: ruff · pytest · item validation · wheel · actionlint<br/>terraform: fmt · validate · tflint · plan| Main[main]
+    PR[Pull request] -->|ci: ruff + type hints · pytest · item validation · wheel · actionlint<br/>terraform: fmt · validate · tflint · plan| Main[main]
     Main -->|terraform apply<br/>approval: platform| TF[(Workspaces · lakehouses<br/>Eventhouse · Eventstream · shortcuts)]
     Main -->|deploy| Dev[dev<br/>push items · KQL schema · smoke run]
     Dev --> Test[test<br/>same steps]
@@ -202,7 +202,7 @@ All gating checks passed.
 make check
 ```
 
-Runs `uv sync --locked`, ruff, the unit tests on local Spark + Delta, Fabric item validation and the wheel build.
+Runs `uv sync --locked`, ruff (lint, format, type hints), the unit tests on local Spark + Delta, Fabric item validation and the wheel build.
 Needs [uv](https://docs.astral.sh/uv/) and **Java 17** (on macOS: `brew install uv openjdk@17`), or open the repo in
 a **Codespace / devcontainer**.
 

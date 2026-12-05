@@ -16,7 +16,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from pyspark.sql import SparkSession
+from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import types as T
 
 from divvy_rti.availability import BRONZE_SCHEMA, Paths, run
@@ -97,6 +97,8 @@ def spark_session() -> SparkSession:
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.ui.enabled", "false")
         .config("spark.ui.showConsoleProgress", "false")
+        # Delta jars resolve from Maven Central; Google's mirror is the fallback (CI 2026-12-05: Central "not found")
+        .config("spark.jars.repositories", "https://maven-central.storage-download.googleapis.com/maven2")
     )
     return configure_spark_with_delta_pip(builder).getOrCreate()
 
@@ -132,7 +134,7 @@ def main(spark: SparkSession, root: Path, polls: int = 45) -> dict:
     run(spark, p)  # availableNow: process all of Bronze, then stop
     rekey_facts(spark, p.dim_station, p.gold)
 
-    def load(path: str):
+    def load(path: str) -> DataFrame:
         return spark.read.format("delta").load(path)
 
     bronze, silver, deadletter, gold, dim = (load(x) for x in (p.bronze, p.silver, p.deadletter, p.gold, p.dim_station))
