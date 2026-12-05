@@ -97,6 +97,8 @@ def spark_session() -> SparkSession:
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.ui.enabled", "false")
         .config("spark.ui.showConsoleProgress", "false")
+        # Delta jars resolve from Maven Central; Google's mirror is the fallback (CI 2026-12-05: Central "not found")
+        .config("spark.jars.repositories", "https://maven-central.storage-download.googleapis.com/maven2")
     )
     return configure_spark_with_delta_pip(builder).getOrCreate()
 
