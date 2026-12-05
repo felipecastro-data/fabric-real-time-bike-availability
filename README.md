@@ -218,7 +218,8 @@ HCP Terraform organization. Then:
    `FABRIC_WORKSPACE_ID_*` variables from its `workspace_ids` output.
 3. Set the streaming window in `infra/prod_schedules.json` and run the `deploy` workflow: each stage pushes the items,
    applies `kql/schema.kql`, smoke-runs the notebooks, refreshes the model and creates the Activator.
-4. Set the repository variable `MONITOR_PROD=true` for the length of the prod run.
+4. Set the repository variable `MONITOR_PROD=true` and enable the `monitor` workflow (`gh workflow enable monitor`) for
+   the length of the prod run; disable both afterwards.
 
 ## 🏅 Author & Certifications
 
